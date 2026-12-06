@@ -1,40 +1,80 @@
-#ifndef HASH_TABLES_H
-#define HASH_TABLES_H
-
-#include <stdlib.h>
+#include <string.h>
+#include "hash_tables.h"
 
 /**
- * struct hash_node_s - Node of a hash table
+ * create_node - creates a new node with duplicated key and value
+ * @key: the key
+ * @value: the value
  *
- * @key: The key, string
- * The key is unique in the HashTable
- * @value: The value corresponding to a key
- * @next: A pointer to the next node of the List
+ * Return: pointer to the new node, or NULL on failure
  */
-typedef struct hash_node_s
+hash_node_t *create_node(const char *key, const char *value)
 {
-	char *key;
-	char *value;
-	struct hash_node_s *next;
-} hash_node_t;
+	hash_node_t *node;
+
+	node = malloc(sizeof(hash_node_t));
+	if (node == NULL)
+		return (NULL);
+
+	node->key = strdup(key);
+	if (node->key == NULL)
+	{
+		free(node);
+		return (NULL);
+	}
+
+	node->value = strdup(value);
+	if (node->value == NULL)
+	{
+		free(node->key);
+		free(node);
+		return (NULL);
+	}
+
+	node->next = NULL;
+	return (node);
+}
 
 /**
- * struct hash_table_s - Hash table data structure
+ * hash_table_set - adds or updates an element in the hash table
+ * @ht: the hash table
+ * @key: the key, cannot be an empty string
+ * @value: the value associated with the key, will be duplicated
  *
- * @size: The size of the array
- * @array: An array of size @size
- * Each cell of this array is a pointer to the first node of a linked list,
- * because we want our HashTable to use a Chaining collision handling
+ * Return: 1 if it succeeded, 0 otherwise
  */
-typedef struct hash_table_s
+int hash_table_set(hash_table_t *ht, const char *key, const char *value)
 {
-	unsigned long int size;
-	hash_node_t **array;
-} hash_table_t;
+	unsigned long int index;
+	hash_node_t *node;
+	char *new_value;
 
-hash_table_t *hash_table_create(unsigned long int size);
-unsigned long int hash_djb2(const unsigned char *str);
-unsigned long int hash_djb2(const unsigned char *str);
-unsigned long int key_index(const unsigned char *key, unsigned long int size);
+	if (ht == NULL || ht->array == NULL || ht->size == 0)
+		return (0);
+	if (key == NULL || *key == '\0' || value == NULL)
+		return (0);
 
-#endif /* HASH_TABLES_H */
+	index = key_index((const unsigned char *)key, ht->size);
+
+	for (node = ht->array[index]; node != NULL; node = node->next)
+	{
+		if (strcmp(node->key, key) == 0)
+		{
+			new_value = strdup(value);
+			if (new_value == NULL)
+				return (0);
+			free(node->value);
+			node->value = new_value;
+			return (1);
+		}
+	}
+
+	node = create_node(key, value);
+	if (node == NULL)
+		return (0);
+
+	node->next = ht->array[index];
+	ht->array[index] = node;
+	return (1);
+}
+
